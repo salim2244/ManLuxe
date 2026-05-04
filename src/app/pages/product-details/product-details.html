@@ -1,0 +1,366 @@
+<app-header></app-header>
+
+@if (product) {
+<main class="min-h-screen bg-gray-50">
+
+  <!-- Breadcrumb -->
+  <div class="bg-white border-b border-gray-100">
+    <div class="container mx-auto px-4 py-3 flex items-center gap-2 text-xs text-gray-400">
+      <a routerLink="/" class="hover:text-secondary transition-colors">Home</a>
+      <span>›</span>
+      <span class="capitalize">{{ product.category === 'mens' ? "Men's" : "Women's" }}</span>
+      <span>›</span>
+      <span class="capitalize">{{ product.subcategory }}</span>
+      <span>›</span>
+      <span class="text-gray-700 font-medium truncate max-w-[200px]">{{ product.name }}</span>
+    </div>
+  </div>
+
+  <div class="container mx-auto px-4 py-8 max-w-6xl">
+    <div class="grid lg:grid-cols-2 gap-10 mb-16">
+
+      <!-- ── LEFT: Images ─────────────────────────────────────────────── -->
+      <div class="flex gap-3">
+
+        <!-- Thumbnails -->
+        <div class="hidden sm:flex flex-col gap-2 w-16 shrink-0">
+          @for (img of images; track $index; let i = $index) {
+            <button
+              (click)="activeImage = i"
+              [class.ring-2]="activeImage === i"
+              [class.ring-secondary]="activeImage === i"
+              class="w-16 h-20 rounded-xl overflow-hidden border border-gray-100 transition-all">
+              <img [src]="img" [alt]="product.name" class="w-full h-full object-cover">
+            </button>
+          }
+        </div>
+
+        <!-- Main image -->
+        <div class="flex-1 relative rounded-2xl overflow-hidden bg-white shadow-sm aspect-[4/5]">
+          <img
+            [src]="images[activeImage]"
+            [alt]="product.name"
+            class="w-full h-full object-cover transition-all duration-300">
+
+          <!-- Badges -->
+          <div class="absolute top-4 left-4 flex flex-col gap-2">
+            @if (product.badge) {
+              <span class="badge text-white px-3 py-1"
+                [class.bg-secondary]="product.badge === 'Trending' || product.badge === 'Hot'"
+                [class.bg-primary]="product.badge === 'Best Seller' || product.badge === 'Premium'"
+                [class.bg-green-500]="product.badge === 'New'">
+                {{ product.badge }}
+              </span>
+            }
+            @if (discount > 0) {
+              <span class="badge bg-accent text-white px-3 py-1">{{ discount }}% OFF</span>
+            }
+          </div>
+
+          <!-- Wishlist -->
+          <button
+            (click)="toggleWishlist()"
+            class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white shadow-md flex items-center justify-center hover:scale-110 transition-transform">
+            <span class="text-lg">{{ isWishlisted ? '❤️' : '🤍' }}</span>
+          </button>
+
+          <!-- Mobile dots -->
+          <div class="sm:hidden absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
+            @for (img of images; track $index; let i = $index) {
+              <button (click)="activeImage = i"
+                [class.bg-secondary]="activeImage === i"
+                [class.bg-white/60]="activeImage !== i"
+                class="w-2 h-2 rounded-full transition-all">
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- ── RIGHT: Details ────────────────────────────────────────────── -->
+      <div class="flex flex-col">
+
+        <!-- Brand & name -->
+        <p class="text-secondary text-sm font-semibold uppercase tracking-widest mb-1">{{ product.brand }}</p>
+        <h1 class="text-2xl md:text-3xl font-display font-bold text-primary leading-tight mb-3">
+          {{ product.name }}
+        </h1>
+
+        <!-- Rating -->
+        <div class="flex items-center gap-3 mb-4">
+          <div class="flex">
+            @for (star of stars; track star) {
+              <span class="text-base"
+                [class.text-accent]="star <= product.rating"
+                [class.text-gray-200]="star > product.rating">★</span>
+            }
+          </div>
+          <span class="text-sm font-semibold text-gray-700">{{ product.rating }}</span>
+          <span class="text-sm text-gray-400">({{ product.reviews }} reviews)</span>
+          <span class="text-xs px-2 py-0.5 rounded-full font-medium"
+            [class.bg-green-100]="product.inStock"
+            [class.text-green-700]="product.inStock"
+            [class.bg-red-100]="!product.inStock"
+            [class.text-red-600]="!product.inStock">
+            {{ product.inStock ? '✓ In Stock' : '✗ Out of Stock' }}
+          </span>
+        </div>
+
+        <!-- Price -->
+        <div class="flex items-baseline gap-3 mb-6 pb-6 border-b border-gray-100">
+          <span class="text-3xl font-bold text-primary">₹{{ product.price | number }}</span>
+          @if (product.originalPrice) {
+            <span class="text-lg text-gray-400 line-through">₹{{ product.originalPrice | number }}</span>
+            <span class="text-sm font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
+              Save ₹{{ (product.originalPrice - product.price) | number }}
+            </span>
+          }
+        </div>
+
+        <!-- Color selector -->
+        <div class="mb-5">
+          <div class="flex items-center justify-between mb-2">
+            <p class="text-sm font-semibold text-gray-700">
+              Color
+              @if (selectedColor) {
+                <span class="font-normal text-gray-400 ml-1">— {{ selectedColor }}</span>
+              }
+            </p>
+            @if (colorError) {
+              <span class="text-xs text-red-500">Please select a color</span>
+            }
+          </div>
+          <div class="flex flex-wrap gap-2">
+            @for (color of product.colors; track color) {
+              <button
+                (click)="selectColor(color)"
+                [class.ring-2]="selectedColor === color"
+                [class.ring-secondary]="selectedColor === color"
+                [class.ring-offset-2]="selectedColor === color"
+                class="px-4 py-2 rounded-full text-sm border border-gray-200 font-medium transition-all
+                       hover:border-secondary hover:text-secondary"
+                [class.border-secondary]="selectedColor === color"
+                [class.text-secondary]="selectedColor === color"
+                [class.bg-red-50]="selectedColor === color">
+                {{ color }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Size selector -->
+        <div class="mb-6">
+          <div class="flex items-center justify-between mb-2">
+            <p class="text-sm font-semibold text-gray-700">Size</p>
+            @if (sizeError) {
+              <span class="text-xs text-red-500">Please select a size</span>
+            }
+          </div>
+          <div class="flex flex-wrap gap-2">
+            @for (size of product.sizes; track size) {
+              <button
+                (click)="selectSize(size)"
+                [class.bg-primary]="selectedSize === size"
+                [class.text-white]="selectedSize === size"
+                [class.border-primary]="selectedSize === size"
+                class="w-12 h-12 rounded-xl border-2 border-gray-200 text-sm font-semibold
+                       hover:border-primary hover:text-primary transition-all">
+                {{ size }}
+              </button>
+            }
+          </div>
+          <button class="mt-2 text-xs text-secondary hover:underline">📏 Size Guide</button>
+        </div>
+
+        <!-- CTA Buttons -->
+        <div class="flex flex-col gap-3 mb-6">
+
+          @if (!isInCart) {
+            <!-- Not in cart yet — show Add to Cart -->
+            <div class="flex gap-3">
+              <button
+                (click)="addToCart()"
+                [disabled]="!product.inStock"
+                class="flex-1 btn-primary py-4 text-base disabled:opacity-50 disabled:cursor-not-allowed">
+                🛍️ Add to Cart
+              </button>
+              <button
+                (click)="toggleWishlist()"
+                class="w-14 h-14 rounded-full border-2 border-gray-200 flex items-center justify-center text-xl hover:border-secondary transition-all shrink-0">
+                {{ isWishlisted ? '❤️' : '🤍' }}
+              </button>
+            </div>
+          } @else {
+            <!-- Already in cart — just Go to Cart -->
+            <div class="flex gap-3">
+              <button
+                (click)="goToCart()"
+                class="flex-1 bg-green-500 hover:bg-green-600 text-white py-4 rounded-full font-semibold text-base transition-all flex items-center justify-center gap-2">
+                🛒 Go to Cart →
+              </button>
+              <button
+                (click)="toggleWishlist()"
+                class="w-14 h-14 rounded-full border-2 border-gray-200 flex items-center justify-center text-xl hover:border-secondary transition-all shrink-0">
+                {{ isWishlisted ? '❤️' : '🤍' }}
+              </button>
+            </div>
+          }
+
+        </div>
+
+        <!-- Trust badges -->
+        <div class="grid grid-cols-3 gap-3 p-4 bg-gray-50 rounded-2xl text-center">
+          <div class="flex flex-col items-center gap-1">
+            <span class="text-xl">🚚</span>
+            <p class="text-xs font-medium text-gray-600">Free Delivery</p>
+            <p class="text-xs text-gray-400">Above ₹999</p>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <span class="text-xl">↩️</span>
+            <p class="text-xs font-medium text-gray-600">Easy Returns</p>
+            <p class="text-xs text-gray-400">30 days</p>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <span class="text-xl">🔒</span>
+            <p class="text-xs font-medium text-gray-600">Secure Pay</p>
+            <p class="text-xs text-gray-400">100% safe</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── TABS: Description / Details / Reviews ─────────────────────── -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 mb-16">
+
+      <!-- Tab headers -->
+      <div class="flex border-b border-gray-100">
+        @for (tab of [['description','Description'],['details','Details'],['reviews','Reviews']] ; track tab[0]) {
+          <button
+            (click)="activeTab = $any(tab[0])"
+            [class.border-b-2]="activeTab === tab[0]"
+            [class.border-secondary]="activeTab === tab[0]"
+            [class.text-secondary]="activeTab === tab[0]"
+            [class.font-semibold]="activeTab === tab[0]"
+            [class.text-gray-400]="activeTab !== tab[0]"
+            class="px-6 py-4 text-sm transition-all -mb-px">
+            {{ tab[1] }}
+          </button>
+        }
+      </div>
+
+      <!-- Tab content -->
+      <div class="p-6">
+        @if (activeTab === 'description') {
+          <p class="text-gray-600 leading-relaxed">{{ product.description }}</p>
+          <ul class="mt-4 space-y-2">
+            <li class="flex items-center gap-2 text-sm text-gray-600"><span class="text-green-500">✓</span> Premium quality fabric</li>
+            <li class="flex items-center gap-2 text-sm text-gray-600"><span class="text-green-500">✓</span> Machine washable</li>
+            <li class="flex items-center gap-2 text-sm text-gray-600"><span class="text-green-500">✓</span> Available in multiple sizes</li>
+            <li class="flex items-center gap-2 text-sm text-gray-600"><span class="text-green-500">✓</span> Genuine brand product</li>
+          </ul>
+        }
+        @if (activeTab === 'details') {
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div class="space-y-3">
+              <div class="flex justify-between py-2 border-b border-gray-50 text-sm">
+                <span class="text-gray-500">Brand</span>
+                <span class="font-medium text-gray-800">{{ product.brand }}</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-gray-50 text-sm">
+                <span class="text-gray-500">Category</span>
+                <span class="font-medium text-gray-800 capitalize">{{ product.category === 'mens' ? "Men's" : "Women's" }}</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-gray-50 text-sm">
+                <span class="text-gray-500">Type</span>
+                <span class="font-medium text-gray-800 capitalize">{{ product.subcategory }}</span>
+              </div>
+            </div>
+            <div class="space-y-3">
+              <div class="flex justify-between py-2 border-b border-gray-50 text-sm">
+                <span class="text-gray-500">Available Sizes</span>
+                <span class="font-medium text-gray-800">{{ product.sizes.join(', ') }}</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-gray-50 text-sm">
+                <span class="text-gray-500">Colors</span>
+                <span class="font-medium text-gray-800">{{ product.colors.join(', ') }}</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-gray-50 text-sm">
+                <span class="text-gray-500">Availability</span>
+                <span class="font-medium" [class.text-green-600]="product.inStock" [class.text-red-500]="!product.inStock">
+                  {{ product.inStock ? 'In Stock' : 'Out of Stock' }}
+                </span>
+              </div>
+            </div>
+          </div>
+        }
+        @if (activeTab === 'reviews') {
+          <div class="flex items-center gap-6 mb-6 pb-6 border-b border-gray-100">
+            <div class="text-center">
+              <p class="text-5xl font-bold text-primary">{{ product.rating }}</p>
+              <div class="flex justify-center my-1">
+                @for (star of stars; track star) {
+                  <span class="text-sm" [class.text-accent]="star <= product.rating" [class.text-gray-200]="star > product.rating">★</span>
+                }
+              </div>
+              <p class="text-xs text-gray-400">{{ product.reviews }} reviews</p>
+            </div>
+            <div class="flex-1 space-y-1.5">
+              @for (bar of [5,4,3,2,1]; track bar) {
+                <div class="flex items-center gap-2 text-xs">
+                  <span class="w-3 text-gray-500">{{ bar }}</span>
+                  <span class="text-accent text-xs">★</span>
+                  <div class="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                    <div class="h-full bg-accent rounded-full"
+                      [style.width.%]="bar === 5 ? 65 : bar === 4 ? 20 : bar === 3 ? 10 : bar === 2 ? 3 : 2">
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+          <!-- Sample reviews -->
+          <div class="space-y-4">
+            @for (review of [{name:'Priya S.',text:'Absolutely love this! Great quality and fits perfectly.',rating:5},{name:'Rahul M.',text:'Good product, fast delivery. Highly recommend.',rating:4}]; track review.name) {
+              <div class="flex gap-3">
+                <div class="w-9 h-9 rounded-full bg-secondary/20 flex items-center justify-center text-secondary font-bold text-sm shrink-0">
+                  {{ review.name[0] }}
+                </div>
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <p class="text-sm font-semibold text-gray-800">{{ review.name }}</p>
+                    <div class="flex">
+                      @for (s of [1,2,3,4,5]; track s) {
+                        <span class="text-xs" [class.text-accent]="s <= review.rating" [class.text-gray-200]="s > review.rating">★</span>
+                      }
+                    </div>
+                  </div>
+                  <p class="text-sm text-gray-500">{{ review.text }}</p>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- ── RELATED PRODUCTS ──────────────────────────────────────────── -->
+    @if (relatedProducts.length) {
+      <div>
+        <div class="mb-6">
+          <p class="text-secondary text-sm font-semibold uppercase tracking-widest mb-1">You may also like</p>
+          <h2 class="section-title">Related Products</h2>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          @for (p of relatedProducts; track p.id) {
+            <app-product-card [product]="p"></app-product-card>
+          }
+        </div>
+      </div>
+    }
+
+  </div>
+</main>
+}
+
+<app-footer></app-footer>

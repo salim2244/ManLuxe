@@ -1,0 +1,350 @@
+<app-header></app-header>
+
+<!-- ── ORDER SUCCESS ──────────────────────────────────────────────────────── -->
+@if (orderPlaced) {
+  <main class="min-h-screen bg-gray-50 flex items-center justify-center px-4 py-16">
+    <div class="bg-white rounded-3xl shadow-xl p-10 max-w-md w-full text-center animate-slide-up">
+      <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-5">
+        <span class="text-4xl">✅</span>
+      </div>
+      <h1 class="text-2xl font-display font-bold text-primary mb-2">Order Placed!</h1>
+      <p class="text-gray-500 mb-1">Thank you for shopping with LuxeWear.</p>
+      <p class="text-sm text-gray-400 mb-6">
+        Order ID: <span class="font-bold text-primary">#{{ orderNumber }}</span>
+      </p>
+      <div class="bg-gray-50 rounded-2xl p-4 mb-6 text-sm text-gray-500 space-y-1">
+        <p>📦 Estimated delivery: <strong class="text-gray-700">3–5 business days</strong></p>
+        <p>📧 Confirmation sent to <strong class="text-gray-700">{{ address.email }}</strong></p>
+      </div>
+      <button (click)="continueShopping()" class="w-full btn-primary py-3.5">
+        Continue Shopping →
+      </button>
+    </div>
+  </main>
+}
+
+<!-- ── CHECKOUT FLOW ──────────────────────────────────────────────────────── -->
+@if (!orderPlaced) {
+<main class="min-h-screen bg-gray-50 py-8 px-4">
+  <div class="container mx-auto max-w-6xl">
+
+    <!-- Page title -->
+    <div class="mb-6">
+      <h1 class="section-title mb-1">Checkout</h1>
+      <a routerLink="/cart" class="text-sm text-secondary hover:underline">← Back to Cart</a>
+    </div>
+
+    <!-- Stepper -->
+    <div class="flex items-center mb-8">
+      @for (s of steps; track s.id; let i = $index) {
+        <div class="flex items-center" [class.flex-1]="i < steps.length - 1">
+          <button
+            (click)="goToStep(s.id)"
+            class="flex items-center gap-2 transition-all"
+            [class.cursor-pointer]="isStepDone(s.id)"
+            [class.cursor-default]="!isStepDone(s.id)">
+            <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold transition-all"
+              [class.bg-secondary]="step === s.id"
+              [class.text-white]="step === s.id"
+              [class.bg-green-500]="isStepDone(s.id)"
+              [class.text-white]="isStepDone(s.id)"
+              [class.bg-gray-200]="!isStepDone(s.id) && step !== s.id"
+              [class.text-gray-400]="!isStepDone(s.id) && step !== s.id">
+              {{ isStepDone(s.id) ? '✓' : s.icon }}
+            </div>
+            <span class="hidden sm:block text-sm font-medium"
+              [class.text-secondary]="step === s.id"
+              [class.text-green-600]="isStepDone(s.id)"
+              [class.text-gray-400]="!isStepDone(s.id) && step !== s.id">
+              {{ s.label }}
+            </span>
+          </button>
+          @if (i < steps.length - 1) {
+            <div class="flex-1 h-0.5 mx-3 rounded-full transition-all"
+              [class.bg-green-400]="isStepDone(s.id)"
+              [class.bg-gray-200]="!isStepDone(s.id)">
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="grid lg:grid-cols-3 gap-8">
+
+      <!-- ── MAIN FORM ──────────────────────────────────────────────── -->
+      <div class="lg:col-span-2">
+
+        <!-- STEP 1: Address -->
+        @if (step === 'address') {
+          <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 animate-fade-in">
+            <h2 class="font-display font-bold text-lg text-primary mb-5 flex items-center gap-2">
+              <span>📍</span> Delivery Address
+            </h2>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">First Name *</label>
+                <input [(ngModel)]="address.firstName" name="firstName" class="input-field" placeholder="John">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Last Name</label>
+                <input [(ngModel)]="address.lastName" name="lastName" class="input-field" placeholder="Doe">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Email *</label>
+                <input [(ngModel)]="address.email" name="email" type="email" class="input-field" placeholder="you@example.com">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Phone</label>
+                <input [(ngModel)]="address.phone" name="phone" type="tel" class="input-field" placeholder="+91 98765 43210">
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Address Line 1 *</label>
+                <input [(ngModel)]="address.line1" name="line1" class="input-field" placeholder="House no., Street name">
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Address Line 2</label>
+                <input [(ngModel)]="address.line2" name="line2" class="input-field" placeholder="Landmark, Area (optional)">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">City *</label>
+                <input [(ngModel)]="address.city" name="city" class="input-field" placeholder="Mumbai">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">State</label>
+                <select [(ngModel)]="address.state" name="state" class="input-field bg-white">
+                  <option value="">Select state</option>
+                  @for (s of states; track s) {
+                    <option [value]="s">{{ s }}</option>
+                  }
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Pincode *</label>
+                <input [(ngModel)]="address.pincode" name="pincode" class="input-field" placeholder="400001" maxlength="6">
+              </div>
+            </div>
+            <button (click)="nextStep()" class="w-full btn-primary py-3.5 mt-6">
+              Continue to Payment →
+            </button>
+          </div>
+        }
+
+        <!-- STEP 2: Payment -->
+        @if (step === 'payment') {
+          <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 animate-fade-in">
+            <h2 class="font-display font-bold text-lg text-primary mb-5 flex items-center gap-2">
+              <span>💳</span> Payment Method
+            </h2>
+
+            <!-- Method tabs -->
+            <div class="grid grid-cols-3 gap-3 mb-6">
+              @for (method of [['card','💳','Card'],['upi','📱','UPI'],['cod','💵','Cash on Delivery']] ; track method[0]) {
+                <button
+                  (click)="paymentMethod = $any(method[0])"
+                  [class.border-secondary]="paymentMethod === method[0]"
+                  [class.bg-red-50]="paymentMethod === method[0]"
+                  [class.text-secondary]="paymentMethod === method[0]"
+                  [class.font-semibold]="paymentMethod === method[0]"
+                  class="flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 border-gray-200 text-sm text-gray-500 hover:border-secondary transition-all">
+                  <span class="text-xl">{{ method[1] }}</span>
+                  <span class="text-xs">{{ method[2] }}</span>
+                </button>
+              }
+            </div>
+
+            <!-- Card form -->
+            @if (paymentMethod === 'card') {
+              <div class="space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Card Number</label>
+                  <input [(ngModel)]="card.number" name="cardNumber" class="input-field" placeholder="1234 5678 9012 3456" maxlength="19">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Name on Card</label>
+                  <input [(ngModel)]="card.name" name="cardName" class="input-field" placeholder="John Doe">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Expiry</label>
+                    <input [(ngModel)]="card.expiry" name="cardExpiry" class="input-field" placeholder="MM/YY" maxlength="5">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">CVV</label>
+                    <input [(ngModel)]="card.cvv" name="cardCvv" type="password" class="input-field" placeholder="•••" maxlength="3">
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 text-xs text-gray-400 bg-gray-50 rounded-xl p-3">
+                  <span>🔒</span> Your card details are encrypted and secure.
+                </div>
+              </div>
+            }
+
+            <!-- UPI form -->
+            @if (paymentMethod === 'upi') {
+              <div>
+                <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">UPI ID</label>
+                <input [(ngModel)]="upiId" name="upiId" class="input-field" placeholder="yourname@upi">
+                <p class="text-xs text-gray-400 mt-2">e.g. name@okaxis, name@paytm, name@ybl</p>
+              </div>
+            }
+
+            <!-- COD -->
+            @if (paymentMethod === 'cod') {
+              <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-amber-700">
+                <p class="font-semibold mb-1">💵 Cash on Delivery</p>
+                <p>Pay when your order arrives. An additional ₹40 COD fee applies.</p>
+              </div>
+            }
+
+            <button (click)="nextStep()" class="w-full btn-primary py-3.5 mt-6">
+              Review Order →
+            </button>
+          </div>
+        }
+
+        <!-- STEP 3: Review -->
+        @if (step === 'review') {
+          <div class="space-y-4 animate-fade-in">
+
+            <!-- Address summary -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold text-gray-800 flex items-center gap-2"><span>📍</span> Delivery Address</h3>
+                <button (click)="step = 'address'" class="text-xs text-secondary hover:underline">Edit</button>
+              </div>
+              <p class="text-sm text-gray-600">
+                {{ address.firstName }} {{ address.lastName }}<br>
+                {{ address.line1 }}{{ address.line2 ? ', ' + address.line2 : '' }}<br>
+                {{ address.city }}{{ address.state ? ', ' + address.state : '' }} — {{ address.pincode }}<br>
+                {{ address.phone }}
+              </p>
+            </div>
+
+            <!-- Payment summary -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold text-gray-800 flex items-center gap-2"><span>💳</span> Payment</h3>
+                <button (click)="step = 'payment'" class="text-xs text-secondary hover:underline">Edit</button>
+              </div>
+              <p class="text-sm text-gray-600">
+                @if (paymentMethod === 'card') { Credit / Debit Card ending in {{ card.number.slice(-4) || '****' }} }
+                @if (paymentMethod === 'upi') { UPI — {{ upiId || 'Not entered' }} }
+                @if (paymentMethod === 'cod') { Cash on Delivery }
+              </p>
+            </div>
+
+            <!-- Items summary -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+              <h3 class="font-semibold text-gray-800 mb-3 flex items-center gap-2"><span>🛍️</span> Items ({{ items.length }})</h3>
+              <div class="space-y-3">
+                @for (item of items; track item.id) {
+                  <div class="flex gap-3 items-center">
+                    <img [src]="item.image" [alt]="item.name" class="w-12 h-14 object-cover rounded-xl bg-gray-100 shrink-0">
+                    <div class="flex-1 min-w-0">
+                      <p class="text-xs text-gray-400">{{ item.brand }}</p>
+                      <p class="text-sm font-medium text-gray-800 truncate">{{ item.name }}</p>
+                      <p class="text-xs text-gray-400">
+                        @if (item.size) { Size: {{ item.size }} · }
+                        @if (item.color) { {{ item.color }} · }
+                        Qty: {{ item.quantity }}
+                      </p>
+                    </div>
+                    <span class="font-bold text-sm text-gray-900 shrink-0">₹{{ (item.price * item.quantity) | number }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <button (click)="placeOrder()" class="w-full btn-primary py-4 text-base">
+              🎉 Place Order — ₹{{ total | number }}
+            </button>
+          </div>
+        }
+
+      </div>
+
+      <!-- ── ORDER SUMMARY SIDEBAR ──────────────────────────────────── -->
+      <div class="lg:col-span-1">
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sticky top-24">
+          <h2 class="font-display font-bold text-lg text-primary mb-5">Order Summary</h2>
+
+          <!-- Items list -->
+          <div class="space-y-3 mb-5 max-h-52 overflow-y-auto pr-1">
+            @for (item of items; track item.id) {
+              <div class="flex gap-3 items-center">
+                <img [src]="item.image" [alt]="item.name" class="w-10 h-12 object-cover rounded-lg bg-gray-100 shrink-0">
+                <div class="flex-1 min-w-0">
+                  <p class="text-xs font-medium text-gray-700 truncate">{{ item.name }}</p>
+                  <p class="text-xs text-gray-400">Qty: {{ item.quantity }}</p>
+                </div>
+                <span class="text-xs font-bold text-gray-800 shrink-0">₹{{ (item.price * item.quantity) | number }}</span>
+              </div>
+            }
+          </div>
+
+          <!-- Coupon -->
+          <div class="mb-4">
+            <div class="flex gap-2">
+              <input
+                [(ngModel)]="couponCode"
+                name="coupon"
+                class="flex-1 input-field text-sm py-2"
+                placeholder="Coupon code"
+                [disabled]="couponApplied">
+              <button
+                (click)="applyCoupon()"
+                [disabled]="couponApplied"
+                class="btn-outline text-sm px-4 py-2 disabled:opacity-50">
+                {{ couponApplied ? '✓' : 'Apply' }}
+              </button>
+            </div>
+            @if (couponApplied) {
+              <p class="text-xs text-green-600 mt-1">✓ Coupon applied! You save ₹{{ couponDiscount | number }}</p>
+            }
+            @if (couponError) {
+              <p class="text-xs text-red-500 mt-1">{{ couponError }}</p>
+            }
+            <p class="text-xs text-gray-400 mt-1">Try: <span class="font-mono text-secondary cursor-pointer" (click)="couponCode='LUXE20'">LUXE20</span> or <span class="font-mono text-secondary cursor-pointer" (click)="couponCode='FLAT200'">FLAT200</span></p>
+          </div>
+
+          <!-- Price breakdown -->
+          <div class="space-y-2.5 text-sm border-t border-gray-100 pt-4 mb-4">
+            <div class="flex justify-between text-gray-500">
+              <span>Subtotal</span>
+              <span>₹{{ subtotal | number }}</span>
+            </div>
+            <div class="flex justify-between text-gray-500">
+              <span>Shipping</span>
+              <span [class.text-green-500]="shipping === 0">{{ shipping === 0 ? 'Free' : '₹' + shipping }}</span>
+            </div>
+            @if (couponApplied) {
+              <div class="flex justify-between text-secondary">
+                <span>Discount</span>
+                <span>−₹{{ discount | number }}</span>
+              </div>
+            }
+            @if (paymentMethod === 'cod') {
+              <div class="flex justify-between text-amber-600">
+                <span>COD Fee</span>
+                <span>₹40</span>
+              </div>
+            }
+          </div>
+
+          <div class="flex justify-between font-bold text-gray-900 text-base border-t border-gray-100 pt-4">
+            <span>Total</span>
+            <span>₹{{ (total + (paymentMethod === 'cod' ? 40 : 0)) | number }}</span>
+          </div>
+
+          <div class="mt-4 flex items-center gap-2 text-xs text-gray-400 justify-center">
+            <span>🔒</span> Secure & encrypted checkout
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+}
+
+<app-footer></app-footer>

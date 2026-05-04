@@ -1,0 +1,81 @@
+<article
+  (click)="openDetails()"
+  class="group bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 card-hover cursor-pointer">
+
+  <!-- Image -->
+  <div class="relative overflow-hidden aspect-[3/4] bg-gray-50">
+    <img
+      [src]="product.image"
+      [alt]="product.name"
+      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+
+    <!-- Badges -->
+    <div class="absolute top-3 left-3 flex flex-col gap-1.5">
+      @if (product.badge) {
+        <span class="badge text-white"
+          [class.bg-secondary]="product.badge === 'Trending' || product.badge === 'Hot'"
+          [class.bg-primary]="product.badge === 'Best Seller' || product.badge === 'Premium'"
+          [class.bg-green-500]="product.badge === 'New'">
+          {{ product.badge }}
+        </span>
+      }
+      @if (discount > 0) {
+        <span class="badge bg-accent text-white">-{{ discount }}%</span>
+      }
+    </div>
+
+    <!-- Wishlist -->
+    <button
+      (click)="toggleWishlist($event)"
+      class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 backdrop-blur flex items-center justify-center
+             shadow-sm hover:scale-110 transition-transform"
+      [attr.aria-label]="isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'">
+      <span class="text-sm">{{ isWishlisted ? '❤️' : '🤍' }}</span>
+    </button>
+
+    <!-- Quick Add overlay — slides up on hover, navigates to product details -->
+    <div class="absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 transition-transform duration-300">
+      <button
+        (click)="quickAdd($event)"
+        class="w-full py-3 font-semibold text-sm tracking-wide bg-primary hover:bg-secondary transition-colors text-white">
+        + Quick Add
+      </button>
+    </div>
+  </div>
+
+  <!-- Info -->
+  <div class="p-4">
+    <p class="text-xs text-gray-400 font-medium uppercase tracking-wider mb-1">{{ product.brand }}</p>
+    <h3 class="font-semibold text-gray-900 text-sm leading-snug mb-2 line-clamp-2">{{ product.name }}</h3>
+
+    <!-- Rating -->
+    <div class="flex items-center gap-1.5 mb-3">
+      <div class="flex">
+        @for (star of stars; track star) {
+          <span class="text-xs"
+            [class.text-accent]="star <= product.rating"
+            [class.text-gray-200]="star > product.rating">★</span>
+        }
+      </div>
+      <span class="text-xs text-gray-400">({{ product.reviews }})</span>
+    </div>
+
+    <!-- Price -->
+    <div class="flex items-center gap-2">
+      <span class="font-bold text-gray-900">₹{{ product.price | number }}</span>
+      @if (product.originalPrice) {
+        <span class="text-sm text-gray-400 line-through">₹{{ product.originalPrice | number }}</span>
+      }
+    </div>
+
+    <!-- Sizes preview -->
+    <div class="flex gap-1 mt-2 flex-wrap">
+      @for (size of product.sizes.slice(0, 4); track size) {
+        <span class="text-xs border border-gray-200 rounded px-1.5 py-0.5 text-gray-500">{{ size }}</span>
+      }
+      @if (product.sizes.length > 4) {
+        <span class="text-xs text-gray-400">+{{ product.sizes.length - 4 }}</span>
+      }
+    </div>
+  </div>
+</article>
