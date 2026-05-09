@@ -5,6 +5,7 @@ import { Signup } from './pages/signup/signup';
 import { CartPage } from './pages/cart/cart';
 import { ProductDetails } from './pages/product-details/product-details';
 import { Checkout } from './pages/checkout/checkout';
+import { Admin } from './pages/admin/admin';
 
 export const routes: Routes = [
   { path: '',              component: Home },
@@ -13,5 +14,6 @@ export const routes: Routes = [
   { path: 'cart',          component: CartPage },
   { path: 'product/:id',   component: ProductDetails },
   { path: 'checkout',      component: Checkout },
+  { path: 'admin',         component: Admin },
   { path: '**',            redirectTo: '' }
 ];
