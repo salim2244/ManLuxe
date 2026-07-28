@@ -50,8 +50,8 @@ export class Hero implements OnInit, OnDestroy {
   readonly INTERVAL = 4000;
 
   ngOnInit() {
-    this.startTimer();
-  }
+  setTimeout(() => this.startTimer());
+}
 
   ngOnDestroy() {
     this.stopTimer();

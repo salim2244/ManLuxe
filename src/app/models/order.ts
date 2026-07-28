@@ -1,26 +1,22 @@
-export type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+export type OrderStatus = 'PENDING' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
 
 export interface OrderItem {
-  productId: string;
-  name: string;
+  productId: number;
+  productName: string;
   brand: string;
-  image: string;
+  imageUrl: string;
   price: number;
   quantity: number;
-  size?: string;
-  color?: string;
 }
 
 export interface Order {
-  id: string;
-  customerId: string;
-  customerName: string;
-  customerEmail: string;
+  id: number;
+  userId: number;
+  userName: string;
+  userEmail: string;
   items: OrderItem[];
-  total: number;
+  totalAmount: number;
   status: OrderStatus;
-  address: string;
-  city: string;
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt: string;
+  updatedAt: string;
 }

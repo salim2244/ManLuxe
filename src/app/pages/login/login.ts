@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../services/auth';
+import { ToastService } from '../../components/toast/toast.service';
 
 @Component({
   selector: 'app-login',
@@ -12,14 +13,15 @@ import { Auth } from '../../services/auth';
   styleUrl: './login.css'
 })
 export class Login {
-  auth = inject(Auth);
-  router = inject(Router);
+  auth    = inject(Auth);
+  router  = inject(Router);
+  toaster = inject(ToastService);
 
-  email = '';
-  password = '';
+  email        = '';
+  password     = '';
   showPassword = false;
-  error = '';
-  loading = false;
+  loading      = false;
+  error        = '';
 
   submit() {
     this.error = '';
@@ -28,14 +30,28 @@ export class Login {
       return;
     }
     this.loading = true;
-    setTimeout(() => {
-      const ok = this.auth.login(this.email, this.password);
-      this.loading = false;
-      if (ok) {
-        this.router.navigate(['/']);
-      } else {
-        this.error = 'Invalid email or password.';
+    this.auth.login({ email: this.email, password: this.password }).subscribe({
+      next: (res) => {
+  this.loading = false;
+
+  console.log('Role:', this.auth.role());
+  console.log('Is Admin:', this.auth.isAdmin());
+
+  this.toaster.success('Welcome back!', 'Good to see you again.');
+
+  if (this.auth.isAdmin()) {
+    console.log('Navigating to admin');
+    this.router.navigateByUrl('/admin');
+  } else {
+    console.log('Navigating to home');
+    this.router.navigateByUrl('/');
+  }
+},
+      error: (err: any) => {
+        this.loading = false;
+        this.error = err.error?.message || 'Invalid email or password.';
+        this.toaster.error('Login failed', this.error);
       }
-    }, 700);
+    });
   }
 }

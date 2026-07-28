@@ -71,17 +71,24 @@
           </div>
 
           @if (error) {
-            <p class="text-sm text-red-500 bg-red-50 rounded-xl px-3 py-2 mb-4">⚠️ {{ error }}</p>
+            <div class="flex items-center gap-2 bg-red-50 border border-red-200 text-red-600 text-sm
+                        rounded-xl px-4 py-3 mb-4 animate-shake">
+              <span class="shrink-0 text-base">⚠️</span>
+              <span>{{ error }}</span>
+            </div>
           }
 
           <button
             type="submit"
             [disabled]="loading"
-            class="w-full btn-primary py-3.5 text-base mb-4 disabled:opacity-60">
+            class="w-full btn-primary py-3.5 text-base mb-4 disabled:opacity-60
+                   flex items-center justify-center gap-2">
             @if (loading) {
-              <span class="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin mr-2"></span>
+              <span class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+              <span>Signing in...</span>
+            } @else {
+              <span>Sign In →</span>
             }
-            Sign In
           </button>
 
         </form>

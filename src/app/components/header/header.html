@@ -45,10 +45,16 @@
 
       <!-- Actions -->
       <div class="flex items-center gap-2">
-        @if (auth.isLoggedIn) {
+        @if (auth.isLoggedIn()) {
           <span class="hidden sm:block text-sm font-medium text-gray-700">
-            Hi, {{ auth.user()?.name }}
+            Hi, {{ auth.userName() }}
           </span>
+          @if (auth.isAdmin()) {
+            <a routerLink="/admin"
+              class="text-xs font-semibold text-white bg-primary hover:bg-secondary transition-colors px-3 py-1.5 rounded-full">
+              ⚙️ Admin
+            </a>
+          }
           <button (click)="logout()"
             class="text-xs text-gray-500 hover:text-secondary transition-colors px-2 py-1 rounded">
             Logout

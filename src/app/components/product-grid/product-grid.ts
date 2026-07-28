@@ -1,7 +1,7 @@
-import { Component, Input, OnChanges, Output, EventEmitter } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, Output, EventEmitter, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ProductCard } from '../product-card/product-card';
-import { mockProducts } from '../../data/mock-products';
+import { ProductService } from '../../services/product';
 import { Product } from '../../models/product';
 
 @Component({
@@ -11,46 +11,75 @@ import { Product } from '../../models/product';
   templateUrl: './product-grid.html',
   styleUrl: './product-grid.css'
 })
-export class ProductGrid implements OnChanges {
+export class ProductGrid implements OnInit, OnChanges {
   @Input() searchQuery = '';
   @Input() category = 'all';
   @Output() categorySelect = new EventEmitter<string>();
 
-  allProducts = mockProducts;
+  private productService = inject(ProductService);
+
+  allProducts: Product[] = [];
+  loading = false;
+  error = '';
+
   activeTab: 'all' | 'trending' | 'new' | 'featured' = 'all';
   activeSub = 'all';
 
-  get subcategories(): string[] {
-    const base = this.category === 'all' ? this.allProducts : this.allProducts.filter(p => p.category === this.category);
-    const subs = [...new Set(base.map(p => p.subcategory))];
-    return ['all', ...subs];
+  ngOnInit() {
+    this.loadProducts();
   }
 
+  loadProducts() {
+    this.loading = true;
+    this.productService.getAll().subscribe({
+      next: data => {
+        this.allProducts = data;
+        this.loading = false;
+      },
+      error: err => {
+        this.error = 'Failed to load products.';
+        this.loading = false;
+        console.error(err);
+      }
+    });
+  }
+
+  get subcategories(): string[] {
+
+      let base = this.allProducts.filter(p => p.active);
+
+      if (this.category === 'mens') {
+        base = base.filter(p => p.gender === 'MEN');
+      } else if (this.category === 'womens') {
+        base = base.filter(p => p.gender === 'WOMEN');
+      }
+
+      const subs = [...new Set(base.map(p => p.categoryName))];
+
+      return ['all', ...subs];
+    }
+
   get filteredProducts(): Product[] {
-    let list = this.allProducts;
+    let list = this.allProducts.filter(p => p.active);
 
-    // Category filter
-    if (this.category !== 'all') {
-      list = list.filter(p => p.category === this.category);
+    if (this.category === 'mens') {
+      list = list.filter(p => p.gender === 'MEN');
+    } else if (this.category === 'womens') {
+      list = list.filter(p => p.gender === 'WOMEN');
     }
 
-    // Tab filter
-    if (this.activeTab === 'trending') list = list.filter(p => p.trending);
-    if (this.activeTab === 'new')      list = list.filter(p => p.newArrival);
-    if (this.activeTab === 'featured') list = list.filter(p => p.featured);
-
-    // Subcategory filter
     if (this.activeSub !== 'all') {
-      list = list.filter(p => p.subcategory === this.activeSub);
+      list = list.filter(
+        p => p.categoryName.toLowerCase() === this.activeSub.toLowerCase()
+      );
     }
 
-    // Search filter
     if (this.searchQuery) {
       const q = this.searchQuery.toLowerCase();
       list = list.filter(p =>
         p.name.toLowerCase().includes(q) ||
         p.brand.toLowerCase().includes(q) ||
-        p.subcategory.toLowerCase().includes(q) ||
+        p.categoryName.toLowerCase().includes(q) ||
         p.description.toLowerCase().includes(q)
       );
     }
@@ -59,16 +88,20 @@ export class ProductGrid implements OnChanges {
   }
 
   get trendingProducts(): Product[] {
-    return this.allProducts.filter(p => p.trending).slice(0, 4);
+    return this.allProducts.filter(p => p.active && p.discount > 0).slice(0, 4);
   }
 
   get mensProducts(): Product[] {
-    return this.allProducts.filter(p => p.category === 'mens').slice(0, 8);
-  }
+  return this.allProducts
+    .filter(p => p.active && p.gender === 'MEN')
+    .slice(0, 8);
+}
 
   get womensProducts(): Product[] {
-    return this.allProducts.filter(p => p.category === 'womens').slice(0, 8);
-  }
+  return this.allProducts
+    .filter(p => p.active && p.gender === 'WOMEN')
+    .slice(0, 8);
+}
 
   get sectionTitle(): string {
     if (this.searchQuery) return `Results for "${this.searchQuery}"`;

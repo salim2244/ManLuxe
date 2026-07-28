@@ -2,7 +2,6 @@ import { Component, Input, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Product } from '../../models/product';
-import { Auth } from '../../services/auth';
 
 @Component({
   selector: 'app-product-card',
@@ -15,22 +14,25 @@ export class ProductCard {
   @Input() product!: Product;
 
   private router = inject(Router);
-  private auth = inject(Auth);
 
-  get discount(): number {
-    if (!this.product.originalPrice) return 0;
-    return Math.round((1 - this.product.price / this.product.originalPrice) * 100);
+  /** Discounted price calculated from price + discount% */
+  get discountedPrice(): number {
+    if (!this.product.discount) return this.product.price;
+    return Math.round(this.product.price * (1 - this.product.discount / 100));
   }
 
-  get isWishlisted(): boolean {
-    return this.auth.isWishlisted(this.product.id);
+  get hasDiscount(): boolean {
+    return this.product.discount > 0;
+  }
+
+  get inStock(): boolean {
+    return this.product.stock > 0 && this.product.active;
   }
 
   openDetails() {
     this.router.navigate(['/product', this.product.id]);
   }
 
-  /** Quick Add navigates to product details so the user can pick size & color */
   quickAdd(event: Event) {
     event.stopPropagation();
     this.router.navigate(['/product', this.product.id]);
@@ -38,7 +40,7 @@ export class ProductCard {
 
   toggleWishlist(event: Event) {
     event.stopPropagation();
-    this.auth.toggleWishlist(this.product.id);
+    alert('Wishlist feature coming soon.');
   }
 
   get stars(): number[] {

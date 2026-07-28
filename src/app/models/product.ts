@@ -1,20 +1,46 @@
+export interface ProductSize {
+  id: number;
+  size: string;
+  stock: number;
+}
+
 export interface Product {
-  id: string;
+
+  id: number;
   name: string;
-  brand: string;
-  price: number;
-  originalPrice?: number;
-  category: 'mens' | 'womens';
-  subcategory: string;
-  image: string;
   description: string;
-  sizes: string[];
-  colors: string[];
-  rating: number;
-  reviews: number;
-  inStock: boolean;
-  featured?: boolean;
-  trending?: boolean;
-  newArrival?: boolean;
-  badge?: string;
+  price: number;
+  discount: number;
+  stock: number;
+  brand: string;
+  gender: string;
+  imageUrl: string;
+  active: boolean;
+  categoryId: number;
+  categoryName: string;
+
+  sizeType: string;
+
+  sizes: ProductSize[];
+}
+
+export interface ProductRequest {
+
+  name: string;
+  description: string;
+  price: number;
+  discount: number;
+  stock: number;
+  brand: string;
+  gender: string;
+  imageUrl: string;
+  active: boolean;
+  categoryId: number;
+
+  sizeType: string;
+
+  sizes: {
+    size: string;
+    stock: number;
+  }[];
 }
