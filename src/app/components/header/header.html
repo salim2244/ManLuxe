@@ -46,19 +46,49 @@
       <!-- Actions -->
       <div class="flex items-center gap-2">
         @if (auth.isLoggedIn()) {
-          <span class="hidden sm:block text-sm font-medium text-gray-700">
-            Hi, {{ auth.userName() }}
-          </span>
-          @if (auth.isAdmin()) {
-            <a routerLink="/admin"
-              class="text-xs font-semibold text-white bg-primary hover:bg-secondary transition-colors px-3 py-1.5 rounded-full">
-              ⚙️ Admin
-            </a>
-          }
-          <button (click)="logout()"
-            class="text-xs text-gray-500 hover:text-secondary transition-colors px-2 py-1 rounded">
-            Logout
-          </button>
+          <!-- User account dropdown -->
+          <div class="relative">
+            <button (click)="toggleUserMenu()"
+              class="flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-secondary transition-colors px-3 py-2 rounded-full hover:bg-red-50">
+              <span>👤</span>
+              <span class="hidden sm:block">{{ auth.userName() }}</span>
+              <span class="text-xs">▼</span>
+            </button>
+
+            <!-- User dropdown menu -->
+            @if (showUserMenu) {
+              <div class="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl shadow-lg border border-gray-100 py-2 z-50 animate-fade-in">
+                @if (auth.isAdmin()) {
+                  <a routerLink="/admin" (click)="showUserMenu = false"
+                    class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-red-50 hover:text-secondary transition-colors">
+                    <span>⚙️</span>
+                    <span>Admin Dashboard</span>
+                  </a>
+                }
+                <button (click)="goToOrders()"
+                  class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-red-50 hover:text-secondary transition-colors text-left">
+                  <span>📦</span>
+                  <span>My Orders</span>
+                </button>
+                <button (click)="goToWishlist()"
+                  class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-red-50 hover:text-secondary transition-colors text-left">
+                  <span>❤️</span>
+                  <span>Wishlist</span>
+                </button>
+                <button (click)="goToAccount()"
+                  class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-red-50 hover:text-secondary transition-colors text-left">
+                  <span>👤</span>
+                  <span>Account Details</span>
+                </button>
+                <div class="border-t border-gray-100 my-2"></div>
+                <button (click)="logout()"
+                  class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 transition-colors text-left">
+                  <span>🚪</span>
+                  <span>Logout</span>
+                </button>
+              </div>
+            }
+          </div>
         } @else {
           <button (click)="showAuth = true"
             class="flex items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-secondary transition-colors px-3 py-2 rounded-full hover:bg-red-50">

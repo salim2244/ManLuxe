@@ -9,6 +9,10 @@ import { Header } from '../../components/header/header';
 import { Footer } from '../../components/footer/footer';
 import { AddressService } from '../../services/address';
 import { Address } from '../../models/address';
+import { PaymentService } from '../../services/payment';
+import { environment } from '../../../environments/environment';
+
+declare var Razorpay: any;
 
 type Step = 'address' | 'payment' | 'review';
 
@@ -26,6 +30,7 @@ export class Checkout implements OnInit {
   addressService = inject(AddressService);
   router         = inject(Router);
   cdr = inject(ChangeDetectorRef);
+  paymentService = inject(PaymentService);
 
   step: Step = 'address';
   orderPlaced = false;
@@ -37,6 +42,8 @@ export class Checkout implements OnInit {
   selectedAddress: Address | null = null;
   showAddressSelector = true;
   showNewAddress = false;
+  showAddressList = false;
+  editingAddress: Address | null = null;
   
 
   address = {
@@ -111,6 +118,7 @@ export class Checkout implements OnInit {
 
           this.showAddressSelector = true;
           this.showNewAddress = false;
+          this.showAddressList = false;
 
           const defaultAddress =
             addresses.find(a => a.defaultAddress) || addresses[0];
@@ -121,6 +129,7 @@ export class Checkout implements OnInit {
 
           this.showAddressSelector = false;
           this.showNewAddress = true;
+          this.showAddressList = false;
 
           this.address.fullName = this.auth.getUser().name;
 
@@ -144,11 +153,38 @@ export class Checkout implements OnInit {
 
   }
 
+  showAddressListModal() {
+    this.showAddressList = true;
+  }
+
+  hideAddressListModal() {
+    this.showAddressList = false;
+  }
+
+  editAddress(address: Address) {
+    this.editingAddress = address;
+    this.showAddressList = false;
+    this.showNewAddress = true;
+    this.showAddressSelector = false;
+
+    this.address = {
+      fullName: address.fullName,
+      email: this.address.email,
+      phone: address.phone,
+      line1: address.addressLine1,
+      line2: address.addressLine2,
+      city: address.city,
+      state: address.state,
+      pincode: address.pincode
+    };
+  }
+
   addNewAddress(){
 
     this.showAddressSelector = false;
     this.showNewAddress = true;
-
+    this.showAddressList = false;
+    this.editingAddress = null;
     this.selectedAddress = null;
 
 
@@ -212,6 +248,10 @@ export class Checkout implements OnInit {
 
   goToStep(s: Step) {
 
+          if (this.placingOrder) {
+            return;
+          }
+
           if (
             this.stepIndex > this.steps.findIndex(st => st.id === s)
           ) {
@@ -254,7 +294,10 @@ export class Checkout implements OnInit {
 
           };
 
-          
+          if (this.editingAddress && this.editingAddress.id) {
+            addressData.id = this.editingAddress.id;
+            addressData.defaultAddress = this.editingAddress.defaultAddress;
+          }
 
           this.addressService
             .addAddress(addressData)
@@ -266,15 +309,21 @@ export class Checkout implements OnInit {
                   "Address saved",
                   response
                 );
+
+                if (this.editingAddress) {
+                  const index = this.savedAddresses.findIndex(a => a.id === this.editingAddress!.id);
+                  if (index !== -1) {
+                    this.savedAddresses[index] = response;
+                  }
+                } else {
+                  this.savedAddresses.push(response);
+                }
+
                 this.selectedAddress = response;
-
-                this.savedAddresses.push(response);
-
+                this.editingAddress = null;
                 this.showNewAddress = false;
-
                 this.showAddressSelector = true;
-
-                this.step = 'payment';
+                this.showAddressList = false;
 
               },
 
@@ -390,32 +439,140 @@ export class Checkout implements OnInit {
     this.placingOrder = true;
     this.orderError = '';
 
+    console.log("Starting order placement...");
+
     this.orderService.checkout().subscribe({
 
       next: (order: any) => {
 
-        console.log("1");
-        this.orderNumber = String(order.orderId);
+        console.log("Order created successfully:", order);
 
-        console.log("2");
-        this.orderPlaced = true;
+        if (this.paymentMethod === 'cod') {
+          console.log("COD payment - completing order");
+          this.orderNumber = order.orderId;
+          this.orderPlaced = true;
+          this.placingOrder = false;
+          // Clear cart after successful order
+          this.cartService.clear();
+          console.log("Cart cleared, redirecting to home in 3 seconds");
+          // Auto redirect to home after showing success
+          setTimeout(() => {
+            this.router.navigate(['/']);
+          }, 3000);
+        } else {
+          console.log("Online payment - creating Razorpay order");
+          this.paymentService.createPayment(order.orderId).subscribe({
 
-        console.log("3");
-        this.placingOrder = false;
+            next: (payment: any) => {
 
-        console.log("4");
+              console.log("Payment created:", payment);
+
+              const options = {
+
+                key: environment.razorpayKey,
+
+                amount: payment.amount * 100,
+
+                currency: "INR",
+
+                name: "MensLuxe",
+
+                description: "Order Payment",
+
+                order_id: payment.razorpayOrderId,
+
+                handler: (response: any) => {
+
+                  console.log("Payment successful:", response);
+
+                  this.paymentService.verifyPayment({
+
+                    razorpayOrderId: response.razorpay_order_id,
+                    razorpayPaymentId: response.razorpay_payment_id,
+                    razorpaySignature: response.razorpay_signature
+
+                  }).subscribe({
+
+                    next: () => {
+
+                      console.log("Payment verified successfully");
+                      this.orderNumber = order.orderId;
+                      this.orderPlaced = true;
+                      this.placingOrder = false;
+                      // Clear cart after successful payment
+                      this.cartService.clear();
+                      console.log("Cart cleared, redirecting to home in 3 seconds");
+                      // Auto redirect to home after showing success
+                      setTimeout(() => {
+                        this.router.navigate(['/']);
+                      }, 3000);
+
+                    },
+
+                    error: err => {
+
+                      console.error("Payment verification failed:", err);
+                      this.placingOrder = false;
+                      this.orderError = "Payment verification failed.";
+
+                    }
+
+                  });
+
+                },
+
+                modal: {
+
+                  ondismiss: () => {
+
+                    console.log("Payment cancelled by user");
+                    this.placingOrder = false;
+                    alert("Payment cancelled.");
+
+                  }
+
+                },
+
+                theme: {
+
+                  color: "#3399cc"
+
+                }
+
+              };
+
+              const razorpay = new Razorpay(options);
+
+              razorpay.on('payment.failed', (response: any) => {
+
+                console.error("Payment failed:", response);
+                this.placingOrder = false;
+                alert("Payment failed. Please try again.");
+
+              });
+
+              razorpay.open();
+
+            },
+
+            error: err => {
+
+              console.error("Payment creation failed:", err);
+              this.placingOrder = false;
+              this.orderError = "Failed to create payment. Please try again.";
+
+            }
+
+          });
+        }
 
       },
-      
 
-      error: (err) => {
+      error: err => {
 
+        console.error("Order creation failed:", err);
         this.placingOrder = false;
-
-        this.orderError =
-          err.error?.message || 'Failed to place order. Please try again.';
-
-        console.error('Checkout error', err);
+        this.orderError = err.error?.message || "Checkout failed";
 
       }
 
@@ -424,6 +581,14 @@ export class Checkout implements OnInit {
   }
 
   continueShopping() {
+    this.router.navigate(['/']);
+  }
+
+  viewOrders() {
+    this.router.navigate(['/orders']);
+  }
+
+  closeSuccessAndGoHome() {
     this.router.navigate(['/']);
   }
 }

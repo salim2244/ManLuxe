@@ -23,6 +23,7 @@ export class Header {
 
   isMenuOpen = false;
   showAuth = false;
+  showUserMenu = false;
   activeCategory = 'all';
 
   categories = [
@@ -53,7 +54,29 @@ export class Header {
     this.router.navigate(['/cart']);
   }
 
+  goToOrders() {
+    this.router.navigate(['/orders']);
+    this.showUserMenu = false;
+  }
+
+  goToWishlist() {
+    // Wishlist feature coming soon
+    alert('Wishlist feature coming soon!');
+    this.showUserMenu = false;
+  }
+
+  goToAccount() {
+    // Account details feature coming soon
+    alert('Account details feature coming soon!');
+    this.showUserMenu = false;
+  }
+
+  toggleUserMenu() {
+    this.showUserMenu = !this.showUserMenu;
+  }
+
   logout() {
     this.auth.logout();
+    this.showUserMenu = false;
   }
 }

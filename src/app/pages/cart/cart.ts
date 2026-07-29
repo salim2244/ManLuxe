@@ -1,9 +1,10 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Cart as CartService } from '../../services/cart';
 import { Header } from '../../components/header/header';
 import { Footer } from '../../components/footer/footer';
+import { Auth } from '../../services/auth';
 
 @Component({
   selector: 'app-cart',
@@ -14,6 +15,8 @@ import { Footer } from '../../components/footer/footer';
 })
 export class CartPage {
   cartService = inject(CartService);
+  auth = inject(Auth);
+  router = inject(Router);
 
   get items() { return this.cartService.items(); }
   get total() { return this.cartService.totalPrice(); }
@@ -25,5 +28,14 @@ export class CartPage {
 
   remove(id: string) {
     this.cartService.remove(id);
+  }
+
+  proceedToCheckout() {
+    if (this.auth.isLoggedIn()) {
+      this.router.navigate(['/checkout']);
+    } else {
+      // Redirect to login with return URL
+      this.router.navigate(['/login'], { queryParams: { returnUrl: '/checkout' } });
+    }
   }
 }

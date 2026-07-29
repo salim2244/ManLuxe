@@ -2,6 +2,8 @@ import { Injectable, signal, computed, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { CartItem } from '../models/cart-item';
 import { tap } from 'rxjs/operators';
+import { Observable } from 'rxjs';
+import { Auth } from './auth';
 
 
 @Injectable({
@@ -31,14 +33,20 @@ export class Cart {
 
 
     private http = inject(HttpClient);
+    private auth = inject(Auth);
 
 
     private api="http://localhost:8080/api/cart";
+    private readonly LOCAL_STORAGE_KEY = 'local_cart';
 
 
 
     constructor() {
       this.loadCart();
+    }
+
+    private isUserLoggedIn(): boolean {
+      return this.auth.isLoggedIn();
     }
 
 
@@ -76,29 +84,64 @@ add(product: any, size?: string, color?: string) {
   const currentItems = this._items();
   this._items.set([...currentItems, newItem]);
 
-  return this.http.post<any>(
-    `${this.api}/add/${product.id}`,
-    {},
-    { params }
-  ).pipe(
-    tap({
-      next: (res: any) => {
-        console.log("ADD RESPONSE", res);
+  // If user is logged in, sync with backend
+  if (this.isUserLoggedIn()) {
+    return this.http.post<any>(
+      `${this.api}/add/${product.id}`,
+      {},
+      { params }
+    ).pipe(
+      tap({
+        next: (res: any) => {
+          console.log("ADD RESPONSE", res);
+          this.loadCart();
+        },
+        error: (err) => {
+          console.error("ADD ERROR", err);
+          // Remove from combinations on error
+          const errorCombinations = this._addedCombinations();
+          errorCombinations.delete(key);
+          this._addedCombinations.set(new Set(errorCombinations));
+          // Revert on error
+          this.loadCart();
+        }
+      })
+    );
+  } else {
+    // If not logged in, save to localStorage
+    this.saveToLocalStorage();
+    return new Observable<any>(observer => {
+      observer.next({ success: true });
+      observer.complete();
+    });
+  }
 
-        this.loadCart();
-      },
-      error: (err) => {
-        console.error("ADD ERROR", err);
-        // Remove from combinations on error
-        const errorCombinations = this._addedCombinations();
-        errorCombinations.delete(key);
-        this._addedCombinations.set(new Set(errorCombinations));
-        // Revert on error
-        this.loadCart();
-      }
-    })
-  );
+}
 
+// SAVE TO LOCAL STORAGE
+private saveToLocalStorage() {
+  const items = this._items();
+  localStorage.setItem(this.LOCAL_STORAGE_KEY, JSON.stringify(items));
+}
+
+// LOAD FROM LOCAL STORAGE
+private loadFromLocalStorage() {
+  const stored = localStorage.getItem(this.LOCAL_STORAGE_KEY);
+  if (stored) {
+    try {
+      const items: CartItem[] = JSON.parse(stored);
+      this._items.set(items);
+      // Rebuild combinations
+      const combinations = new Set<string>();
+      items.forEach(item => {
+        combinations.add(`${item.productId}-${item.size || 'none'}`);
+      });
+      this._addedCombinations.set(combinations);
+    } catch (e) {
+      console.error('Error loading cart from localStorage', e);
+      localStorage.removeItem(this.LOCAL_STORAGE_KEY);
+    }
+  }
 }
 
 
@@ -108,48 +151,58 @@ add(product: any, size?: string, color?: string) {
 
 loadCart() {
 
-  this.http.get<any>(this.api).subscribe({
+  // If user is logged in, load from backend
+  if (this.isUserLoggedIn()) {
+    this.http.get<any>(this.api).subscribe({
 
-    next: (cart) => {
+      next: (cart) => {
 
-      console.log("LOAD CART:", cart);
+        console.log("LOAD CART:", cart);
 
-      const items: CartItem[] = cart.items.map((item: any) => ({
-        id: String(item.cartItemId),
-        productId: item.productId,
-        name: item.productName,
-        brand: item.brand,
-        price: item.price,
-        image: item.imageUrl,
-        quantity: item.quantity,
-        size: item.size || undefined,
-        color: item.color || undefined
-      }));
+        const items: CartItem[] = cart.items.map((item: any) => ({
+          id: String(item.cartItemId),
+          productId: item.productId,
+          name: item.productName,
+          brand: item.brand,
+          price: item.price,
+          image: item.imageUrl,
+          quantity: item.quantity,
+          size: item.size || undefined,
+          color: item.color || undefined
+        }));
 
-      console.log("SETTING ITEMS:", items);
+        console.log("SETTING ITEMS:", items);
 
-      this._items.set(items);
+        this._items.set(items);
 
-        // Rebuild combinations from backend cart
-        const combinations = new Set<string>();
+          // Rebuild combinations from backend cart
+          const combinations = new Set<string>();
 
-        items.forEach(item => {
-          combinations.add(`${item.productId}-${item.size || 'none'}`);
-        });
+          items.forEach(item => {
+            combinations.add(`${item.productId}-${item.size || 'none'}`);
+          });
 
-        this._addedCombinations.set(combinations);
+          this._addedCombinations.set(combinations);
 
-    },
+          // Clear localStorage after successful backend load
+          localStorage.removeItem(this.LOCAL_STORAGE_KEY);
 
-    error: (err) => {
+      },
 
-      console.log("LOAD CART ERROR:", err);
+      error: (err) => {
 
-      this._items.set([]);
-      this._addedCombinations.set(new Set());
-    }
+        console.log("LOAD CART ERROR:", err);
 
-  });
+        // On error, try to load from localStorage as fallback
+        this.loadFromLocalStorage();
+
+      }
+
+    });
+  } else {
+    // If not logged in, load from localStorage
+    this.loadFromLocalStorage();
+  }
 
 }
 
@@ -177,13 +230,24 @@ updateQty(cartItemId: string, qty: number) {
     return;
   }
 
-  this.http.put(
-    `${this.api}/update/${cartItemId}?quantity=${qty}`,
-    {}
-  ).subscribe({
-    next: () => this.loadCart(),
-    error: err => console.error(err)
-  });
+  // If user is logged in, sync with backend
+  if (this.isUserLoggedIn()) {
+    this.http.put(
+      `${this.api}/update/${cartItemId}?quantity=${qty}`,
+      {}
+    ).subscribe({
+      next: () => this.loadCart(),
+      error: err => console.error(err)
+    });
+  } else {
+    // If not logged in, update locally
+    const currentItems = this._items();
+    const updatedItems = currentItems.map(item =>
+      item.id === cartItemId ? { ...item, quantity: qty } : item
+    );
+    this._items.set(updatedItems);
+    this.saveToLocalStorage();
+  }
 
 }
 
@@ -211,25 +275,31 @@ remove(cartItemId: string) {
     this._addedCombinations.set(new Set(combinations));
   }
 
-  this.http.delete(`${this.api}/remove/${cartItemId}`).subscribe({
+  // If user is logged in, sync with backend
+  if (this.isUserLoggedIn()) {
+    this.http.delete(`${this.api}/remove/${cartItemId}`).subscribe({
 
-    next: () => {
+      next: () => {
 
-      console.log("DELETE SUCCESS");
+        console.log("DELETE SUCCESS");
 
-      this.loadCart();
+        this.loadCart();
 
-      console.log("LOAD CART CALLED");
+        console.log("LOAD CART CALLED");
 
-    },
+      },
 
-    error: err => {
-      console.error("DELETE ERROR", err);
-      // Revert on error
-      this.loadCart();
-    }
+      error: err => {
+        console.error("DELETE ERROR", err);
+        // Revert on error
+        this.loadCart();
+      }
 
-  });
+    });
+  } else {
+    // If not logged in, save to localStorage
+    this.saveToLocalStorage();
+  }
 
 }
 
@@ -238,16 +308,68 @@ remove(cartItemId: string) {
 
     clear() {
 
-      this.http.delete(`${this.api}/clear`)
-        .subscribe(() => {
+      // Clear items immediately for UI update
+      this._items.set([]);
+      this._addedCombinations.set(new Set());
 
-          this._items.set([]);
+      // If user is logged in, sync with backend
+      if (this.isUserLoggedIn()) {
+        this.http.delete(`${this.api}/clear`)
+          .subscribe({
+            next: () => {
+              console.log("Cart cleared on backend");
+            },
+            error: (err) => {
+              console.error("Failed to clear cart on backend", err);
+            }
+          });
+      } else {
+        // If not logged in, clear localStorage
+        localStorage.removeItem(this.LOCAL_STORAGE_KEY);
+      }
 
-          // Clear added combinations too
-          this._addedCombinations.set(new Set());
+    }
 
-        });
+    // Sync local cart to backend after login
+    syncLocalCartToBackend() {
+      const localCart = localStorage.getItem(this.LOCAL_STORAGE_KEY);
+      if (localCart) {
+        try {
+          const items: CartItem[] = JSON.parse(localCart);
+          if (items.length > 0) {
+            // Add each item to backend
+            items.forEach(item => {
+              const params: any = { quantity: item.quantity };
+              if (item.size) params.size = item.size;
+              if (item.color) params.color = item.color;
 
+              this.http.post<any>(
+                `${this.api}/add/${item.productId}`,
+                {},
+                { params }
+              ).subscribe({
+                next: () => {
+                  console.log('Synced item to backend:', item.productId);
+                },
+                error: (err) => {
+                  console.error('Failed to sync item:', item.productId, err);
+                }
+              });
+            });
+
+            // Clear local storage after sync attempt
+            localStorage.removeItem(this.LOCAL_STORAGE_KEY);
+
+            // Reload cart from backend after a short delay
+            setTimeout(() => {
+              this.loadCart();
+            }, 500);
+          }
+        } catch (e) {
+          console.error('Error parsing local cart for sync', e);
+          localStorage.removeItem(this.LOCAL_STORAGE_KEY);
+        }
+      }
     }
 
 }

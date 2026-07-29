@@ -1,8 +1,9 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { Auth } from '../../services/auth';
+import { Cart } from '../../services/cart';
 import { ToastService } from '../../components/toast/toast.service';
 
 @Component({
@@ -15,7 +16,9 @@ import { ToastService } from '../../components/toast/toast.service';
 export class Login {
   auth    = inject(Auth);
   router  = inject(Router);
+  route   = inject(ActivatedRoute);
   toaster = inject(ToastService);
+  cart    = inject(Cart);
 
   email        = '';
   password     = '';
@@ -39,9 +42,18 @@ export class Login {
 
   this.toaster.success('Welcome back!', 'Good to see you again.');
 
+  // Sync local cart to backend after login
+  this.cart.syncLocalCartToBackend();
+
+  // Get returnUrl from query params or default to appropriate page
+  const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/';
+
   if (this.auth.isAdmin()) {
     console.log('Navigating to admin');
     this.router.navigateByUrl('/admin');
+  } else if (returnUrl && returnUrl !== '/') {
+    console.log('Navigating to return URL:', returnUrl);
+    this.router.navigateByUrl(returnUrl);
   } else {
     console.log('Navigating to home');
     this.router.navigateByUrl('/');

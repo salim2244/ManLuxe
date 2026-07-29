@@ -77,9 +77,9 @@
               <input class="flex-1 input-field text-sm py-2" placeholder="Coupon code">
               <button class="btn-outline text-sm px-4 py-2">Apply</button>
             </div>
-            <a routerLink="/checkout" class="block w-full btn-primary py-3.5 text-base text-center">
+            <button (click)="proceedToCheckout()" class="block w-full btn-primary py-3.5 text-base text-center">
               Proceed to Checkout →
-            </a>
+            </button>
             <a routerLink="/" class="block text-center text-sm text-gray-400 hover:text-secondary mt-3 transition-colors">
               ← Continue Shopping
             </a>
